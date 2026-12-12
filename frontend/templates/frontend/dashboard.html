@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | TaskFlow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-slate-100 min-h-screen">
+
+<div class="flex min-h-screen">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-slate-900 text-white p-6 hidden md:block">
+
+        <h1 class="text-2xl font-bold mb-10">
+            Task<span class="text-blue-400">Flow</span>
+        </h1>
+
+        <nav class="space-y-3">
+            <a href="/dashboard/"
+               class="block bg-blue-600 rounded-lg px-4 py-3">
+                Dashboard
+            </a>
+        </nav>
+
+        <button id="logoutButton"
+                class="absolute bottom-8 text-slate-300 hover:text-white">
+            Logout
+        </button>
+
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-5 md:p-8">
+
+        <header class="flex flex-wrap justify-between items-center gap-4 mb-8">
+
+            <div>
+                <h2 class="text-3xl font-bold text-slate-800">
+                    Dashboard
+                </h2>
+                <p class="text-slate-500 mt-1">
+                    Manage your tasks in one place.
+                </p>
+            </div>
+
+            <button id="addTaskButton"
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-lg font-semibold">
+                + Add Task
+            </button>
+
+        </header>
+
+        <!-- Statistics -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
+
+            <div class="bg-white p-6 rounded-xl shadow-sm">
+                <p class="text-slate-500">Total Tasks</p>
+                <h3 id="totalTasks" class="text-3xl font-bold mt-2">0</h3>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm">
+                <p class="text-slate-500">Completed</p>
+                <h3 id="completedTasks" class="text-3xl font-bold text-green-600 mt-2">0</h3>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm">
+                <p class="text-slate-500">Pending</p>
+                <h3 id="pendingTasks" class="text-3xl font-bold text-orange-500 mt-2">0</h3>
+            </div>
+
+        </section>
+
+        <!-- Task Form -->
+        <section id="taskFormSection"
+                 class="hidden bg-white p-6 rounded-xl shadow-sm mb-8">
+
+            <h3 id="formTitle" class="text-xl font-bold mb-5">
+                Create New Task
+            </h3>
+
+            <form id="taskForm" class="space-y-4">
+
+                <input type="hidden" id="taskId">
+
+                <div>
+                    <label class="block text-sm font-medium mb-2">
+                        Task Title
+                    </label>
+
+                    <input type="text"
+                           id="title"
+                           required
+                           maxlength="200"
+                           class="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium mb-2">
+                        Description
+                    </label>
+
+                    <textarea id="description"
+                              rows="3"
+                              class="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+
+                <!-- Due Date -->
+                <div>
+                    <label for="due_date"
+                           class="block text-sm font-medium mb-2">
+                        Due Date
+                    </label>
+
+                    <input type="date"
+                           id="due_date"
+                           class="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <input type="checkbox" id="status">
+                    <label for="status">Mark as completed</label>
+                </div>
+
+                <div class="flex gap-3">
+                    <button type="submit"
+                            id="saveButton"
+                            class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg">
+                        Save Task
+                    </button>
+
+                    <button type="button"
+                            id="cancelButton"
+                            class="bg-slate-200 px-5 py-2 rounded-lg">
+                        Cancel
+                    </button>
+                </div>
+
+                <p id="formMessage" class="text-sm"></p>
+
+            </form>
+
+        </section>
+
+        <!-- Search and Filters -->
+        <section class="bg-white p-5 rounded-xl shadow-sm mb-6">
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+
+                <input type="text"
+                       id="searchInput"
+                       placeholder="Search tasks..."
+                       class="border rounded-lg p-3">
+
+                <select id="statusFilter"
+                        class="border rounded-lg p-3">
+                    <option value="">All Status</option>
+                    <option value="true">Completed</option>
+                    <option value="false">Pending</option>
+                </select>
+
+                <select id="ordering"
+                        class="border rounded-lg p-3">
+
+                    <option value="-created_at">Newest First</option>
+                    <option value="created_at">Oldest First</option>
+                    <option value="title">Title A-Z</option>
+                    <option value="-title">Title Z-A</option>
+                    <option value="-updated_at">Recently Updated</option>
+                    <option value="due_date">Due Date (Earliest First)</option>
+                    <option value="-due_date">Due Date (Latest First)</option>
+
+                </select>
+
+                <!-- Admin Only Owner Filter -->
+                <select id="ownerFilter"
+                        class="hidden border rounded-lg p-3">
+                    <option value="">All Users</option>
+                </select>
+
+            </div>
+
+        </section>
+
+        <!-- Tasks -->
+        <section>
+
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-slate-800">
+                    My Tasks
+                </h3>
+
+                <p id="taskCount" class="text-sm text-slate-500"></p>
+            </div>
+
+            <div id="taskList"
+                 class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            </div>
+
+            <p id="loadingMessage" class="text-slate-500 text-center py-8">
+                Loading tasks...
+            </p>
+
+            <p id="emptyMessage" class="hidden text-slate-500 text-center py-8">
+                No tasks found.
+            </p>
+
+        </section>
+
+        <!-- Admin User Management -->
+        <section id="userManagementSection"
+                 class="hidden bg-white p-6 rounded-xl shadow-sm mt-8">
+
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+                <div>
+                    <h3 class="text-xl font-bold text-slate-800">
+                        User Management
+                    </h3>
+
+                    <p class="text-sm text-slate-500 mt-1">
+                        View users and manage their roles.
+                    </p>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+
+                    <thead>
+                        <tr class="border-b text-sm text-slate-500">
+                            <th class="py-3 px-3">ID</th>
+                            <th class="py-3 px-3">Username</th>
+                            <th class="py-3 px-3">Email</th>
+                            <th class="py-3 px-3">Role</th>
+                            <th class="py-3 px-3">Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="usersTableBody">
+                    </tbody>
+
+                </table>
+            </div>
+
+            <p id="userManagementMessage" class="text-sm mt-4"></p>
+
+        </section>
+
+        <!-- Pagination -->
+        <div class="flex justify-center items-center gap-4 mt-8">
+
+            <button id="previousButton"
+                    class="bg-white border px-4 py-2 rounded-lg">
+                Previous
+            </button>
+
+            <span id="pageNumber" class="text-slate-600">
+                Page 1
+            </span>
+
+            <button id="nextButton"
+                    class="bg-white border px-4 py-2 rounded-lg">
+                Next
+            </button>
+
+        </div>
+
+    </main>
+
+</div>
+
+<script>
+
+const API_URL = "/api/tasks/";
+
+let currentPage = 1;
+let totalPages = 1;
+let searchTimer;
+
+const taskList = document.getElementById("taskList");
+const taskForm = document.getElementById("taskForm");
+const taskFormSection = document.getElementById("taskFormSection");
+
+
+// Get access token
+function getAccessToken() {
+    return sessionStorage.getItem("access");
+}
+
+
+// Refresh access token if expired
+async function refreshAccessToken() {
+
+    const refresh = sessionStorage.getItem("refresh");
+
+    if (!refresh) {
+        logout();
+        throw new Error("Please login again.");
+    }
+
+    const response = await fetch("/auth/refresh/", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ refresh: refresh })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        logout();
+        throw new Error("Session expired. Please login again.");
+    }
+
+    sessionStorage.setItem("access", data.access);
+
+    return data.access;
+}
+
+
+// Common API request function
+async function apiRequest(url, options = {}) {
+
+    let token = getAccessToken();
+
+    if (!token) {
+        logout();
+        throw new Error("Please login first.");
+    }
+
+    const makeRequest = (accessToken) => fetch(url, {
+        ...options,
+        headers: {
+            ...options.headers,
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${accessToken}`
+        }
+    });
+
+    let response = await makeRequest(token);
+
+    if (response.status === 401) {
+        token = await refreshAccessToken();
+        response = await makeRequest(token);
+    }
+
+    if (response.status === 401) {
+        logout();
+        throw new Error("Please login again.");
+    }
+
+    return response;
+}
+
+
+// Format due date for display
+function formatDueDate(dateString) {
+
+    if (!dateString) {
+        return "Not set";
+    }
+
+    const date = new Date(dateString + "T00:00:00");
+
+    return date.toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+    });
+
+}
+
+
+// Load tasks
+async function loadTasks() {
+
+    const loadingMessage = document.getElementById("loadingMessage");
+    const emptyMessage = document.getElementById("emptyMessage");
+
+    loadingMessage.classList.remove("hidden");
+    emptyMessage.classList.add("hidden");
+    taskList.innerHTML = "";
+
+    try {
+
+        const params = new URLSearchParams();
+
+        params.set("page", currentPage);
+
+        const search = document.getElementById("searchInput").value.trim();
+        const status = document.getElementById("statusFilter").value;
+        const ordering = document.getElementById("ordering").value;
+
+        const owner = document.getElementById("ownerFilter").value;
+
+        if (search) params.set("search", search);
+        if (status !== "") params.set("status", status);
+        if (ordering) params.set("ordering", ordering);
+
+        // Admin can filter tasks by owner
+        if (owner) params.set("owner", owner);
+
+        const response = await apiRequest(
+            API_URL + "?" + params.toString()
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error("Unable to load tasks.");
+        }
+
+        const tasks = data.results || [];
+
+        document.getElementById("totalTasks").textContent = data.count;
+
+        document.getElementById("completedTasks").textContent =
+            tasks.filter(task => task.status).length;
+
+        document.getElementById("pendingTasks").textContent =
+            tasks.filter(task => !task.status).length;
+
+        document.getElementById("taskCount").textContent =
+            `${tasks.length} tasks on this page`;
+
+        totalPages = Math.max(1, Math.ceil(data.count / 5));
+
+        document.getElementById("pageNumber").textContent =
+            `Page ${currentPage} of ${totalPages}`;
+
+        document.getElementById("previousButton").disabled =
+            !data.previous;
+
+        document.getElementById("nextButton").disabled =
+            !data.next;
+
+        document.getElementById("previousButton").classList.toggle(
+            "opacity-40", !data.previous
+        );
+
+        document.getElementById("nextButton").classList.toggle(
+            "opacity-40", !data.next
+        );
+
+        if (tasks.length === 0) {
+            emptyMessage.classList.remove("hidden");
+        }
+
+        tasks.forEach(task => displayTask(task));
+
+    } catch (error) {
+
+        if (error.message !== "Please login again." &&
+            error.message !== "Session expired. Please login again.") {
+            alert(error.message);
+        }
+
+    } finally {
+
+        loadingMessage.classList.add("hidden");
+
+    }
+
+}
+
+
+// Display task card
+function displayTask(task) {
+
+    const card = document.createElement("div");
+
+    card.className =
+        "bg-white p-6 rounded-xl shadow-sm border border-slate-100";
+
+    const title = document.createElement("h4");
+    title.className = "text-lg font-bold text-slate-800";
+    title.textContent = task.title;
+
+    const description = document.createElement("p");
+    description.className = "text-slate-500 text-sm mt-2";
+    description.textContent = task.description || "No description provided.";
+
+    const status = document.createElement("span");
+
+    status.className = task.status
+        ? "inline-block mt-4 bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs"
+        : "inline-block mt-4 bg-orange-100 text-orange-700 px-3 py-1 rounded-full text-xs";
+
+    status.textContent = task.status ? "Completed" : "Pending";
+
+    // Due date
+    const dueDate = document.createElement("p");
+    dueDate.className = "text-sm text-slate-600 mt-3";
+    dueDate.textContent = "Due Date: " + formatDueDate(task.due_date);
+
+    // Created date
+    const date = document.createElement("p");
+    date.className = "text-xs text-slate-400 mt-2";
+    date.textContent = "Created: " + new Date(task.created_at).toLocaleString();
+
+    // Task creator name
+    const owner = document.createElement("p");
+    owner.className = "text-xs text-blue-600 font-semibold mt-2";
+    owner.textContent = "Added by: " + (task.owner_username || "Unknown");
+
+    const actions = document.createElement("div");
+    actions.className = "flex gap-3 mt-5";
+
+    const editButton = document.createElement("button");
+    editButton.textContent = "Edit";
+    editButton.className = "text-blue-600 font-medium";
+    editButton.addEventListener("click", () => editTask(task));
+
+    const deleteButton = document.createElement("button");
+    deleteButton.textContent = "Delete";
+    deleteButton.className = "text-red-600 font-medium";
+    deleteButton.addEventListener("click", () => deleteTask(task.id));
+
+    actions.append(editButton, deleteButton);
+
+    card.append(
+        title,
+        description,
+        status,
+        dueDate,
+        date,
+        owner,
+        actions
+    );
+
+    taskList.appendChild(card);
+
+}
+
+
+// Load all users (Admin only)
+async function loadUsers() {
+
+    const section = document.getElementById("userManagementSection");
+    const tableBody = document.getElementById("usersTableBody");
+    const message = document.getElementById("userManagementMessage");
+
+    try {
+
+        const response = await apiRequest("/auth/users/");
+
+        if (response.status === 403) {
+            section.classList.add("hidden");
+            return;
+        }
+
+        const users = await response.json();
+
+        if (!response.ok) {
+            throw new Error("Unable to load users.");
+        }
+
+        section.classList.remove("hidden");
+
+        tableBody.innerHTML = "";
+
+        users.forEach(user => {
+
+            const row = document.createElement("tr");
+            row.className = "border-b hover:bg-slate-50";
+
+            const idCell = document.createElement("td");
+            idCell.className = "py-3 px-3 text-sm";
+            idCell.textContent = user.id;
+
+            const usernameCell = document.createElement("td");
+            usernameCell.className = "py-3 px-3 font-medium text-slate-800";
+            usernameCell.textContent = user.username;
+
+            const emailCell = document.createElement("td");
+            emailCell.className = "py-3 px-3 text-sm text-slate-500";
+            emailCell.textContent = user.email || "-";
+
+            const roleCell = document.createElement("td");
+            roleCell.className = "py-3 px-3";
+
+            const roleSelect = document.createElement("select");
+            roleSelect.className = "border rounded-lg p-2 text-sm";
+
+            ["Admin", "User"].forEach(role => {
+
+                const option = document.createElement("option");
+                option.value = role;
+                option.textContent = role;
+
+                if (user.role === role) {
+                    option.selected = true;
+                }
+
+                roleSelect.appendChild(option);
+
+            });
+
+            // Protect logged-in Admin and Django superuser
+            const isProtected = user.is_current_user || user.is_superuser;
+
+            if (isProtected) {
+                roleSelect.disabled = true;
+                roleSelect.classList.add(
+                    "bg-slate-100",
+                    "cursor-not-allowed"
+                );
+            }
+
+            roleCell.appendChild(roleSelect);
+
+            const actionCell = document.createElement("td");
+            actionCell.className = "py-3 px-3";
+
+            const saveButton = document.createElement("button");
+
+            if (user.is_current_user) {
+
+                saveButton.textContent = "Your Account";
+                saveButton.className =
+                    "bg-slate-300 text-slate-600 px-4 py-2 rounded-lg text-sm cursor-not-allowed";
+                saveButton.disabled = true;
+
+            } else if (user.is_superuser) {
+
+                saveButton.textContent = "Protected";
+                saveButton.className =
+                    "bg-slate-300 text-slate-600 px-4 py-2 rounded-lg text-sm cursor-not-allowed";
+                saveButton.disabled = true;
+
+            } else {
+
+                saveButton.textContent = "Save";
+                saveButton.className =
+                    "bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm";
+
+                saveButton.addEventListener("click", () => {
+                    assignUserRole(user.id, roleSelect.value, saveButton);
+                });
+
+            }
+
+            actionCell.appendChild(saveButton);
+
+            row.append(
+                idCell,
+                usernameCell,
+                emailCell,
+                roleCell,
+                actionCell
+            );
+
+            tableBody.appendChild(row);
+
+        });
+
+    } catch (error) {
+
+        section.classList.add("hidden");
+        console.error("User management:", error);
+
+    }
+
+}
+
+
+// Load owner filter (Admin only)
+async function loadOwnerFilter() {
+
+    const ownerFilter = document.getElementById("ownerFilter");
+
+    try {
+
+        const response = await apiRequest("/auth/users/");
+
+        // Normal users receive 403, so hide the filter
+        if (response.status === 403) {
+            ownerFilter.classList.add("hidden");
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error("Unable to load users.");
+        }
+
+        const users = await response.json();
+
+        ownerFilter.innerHTML = '<option value="">All Users</option>';
+
+        users.forEach(user => {
+
+            const option = document.createElement("option");
+
+            option.value = user.id;
+            option.textContent = user.username;
+
+            ownerFilter.appendChild(option);
+
+        });
+
+        ownerFilter.classList.remove("hidden");
+
+    } catch (error) {
+
+        ownerFilter.classList.add("hidden");
+        console.error("Owner filter:", error);
+
+    }
+
+}
+
+
+// Assign role to a user (Admin only)
+async function assignUserRole(userId, role, button) {
+
+    const message = document.getElementById("userManagementMessage");
+
+    button.disabled = true;
+    button.textContent = "Saving...";
+
+    message.textContent = "";
+
+    try {
+
+        const response = await apiRequest(
+            `/auth/users/${userId}/assign-role/`,
+            {
+                method: "POST",
+                body: JSON.stringify({ role: role })
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Unable to update role.");
+        }
+
+        message.textContent = data.message;
+        message.className = "text-green-600 text-sm mt-4";
+
+        await loadUsers();
+        await loadOwnerFilter();
+
+    } catch (error) {
+
+        message.textContent = error.message;
+        message.className = "text-red-600 text-sm mt-4";
+
+    } finally {
+
+        button.disabled = false;
+        button.textContent = "Save";
+
+    }
+
+}
+
+
+// Show create form
+document.getElementById("addTaskButton").addEventListener("click", () => {
+
+    taskForm.reset();
+
+    document.getElementById("taskId").value = "";
+    document.getElementById("formTitle").textContent = "Create New Task";
+
+    document.getElementById("formMessage").textContent = "";
+
+    taskFormSection.classList.remove("hidden");
+
+    taskFormSection.scrollIntoView({ behavior: "smooth" });
+
+});
+
+
+// Edit task
+function editTask(task) {
+
+    document.getElementById("taskId").value = task.id;
+    document.getElementById("title").value = task.title;
+    document.getElementById("description").value = task.description || "";
+    document.getElementById("status").checked = task.status;
+
+    // Populate existing due date
+    document.getElementById("due_date").value = task.due_date || "";
+
+    document.getElementById("formTitle").textContent = "Edit Task";
+    document.getElementById("formMessage").textContent = "";
+
+    taskFormSection.classList.remove("hidden");
+
+    taskFormSection.scrollIntoView({ behavior: "smooth" });
+
+}
+
+
+// Create or update task
+taskForm.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const id = document.getElementById("taskId").value;
+
+    const taskData = {
+        title: document.getElementById("title").value,
+        description: document.getElementById("description").value,
+        status: document.getElementById("status").checked,
+        due_date: document.getElementById("due_date").value || null
+    };
+
+    const url = id ? API_URL + id + "/" : API_URL;
+
+    const method = id ? "PATCH" : "POST";
+
+    const saveButton = document.getElementById("saveButton");
+    saveButton.disabled = true;
+    saveButton.textContent = "Saving...";
+
+    try {
+
+        const response = await apiRequest(url, {
+            method: method,
+            body: JSON.stringify(taskData)
+        });
+
+        const data = response.status === 204
+            ? {}
+            : await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                Object.values(data).flat().join(" ") || "Unable to save task."
+            );
+        }
+
+        taskFormSection.classList.add("hidden");
+
+        taskForm.reset();
+
+        await loadTasks();
+
+    } catch (error) {
+
+        document.getElementById("formMessage").textContent = error.message;
+        document.getElementById("formMessage").className = "text-red-600 text-sm";
+
+    } finally {
+
+        saveButton.disabled = false;
+        saveButton.textContent = "Save Task";
+
+    }
+
+});
+
+
+// Delete task
+async function deleteTask(id) {
+
+    if (!confirm("Are you sure you want to delete this task?")) {
+        return;
+    }
+
+    try {
+
+        const response = await apiRequest(API_URL + id + "/", {
+            method: "DELETE"
+        });
+
+        if (!response.ok && response.status !== 204) {
+            throw new Error("Unable to delete task.");
+        }
+
+        await loadTasks();
+
+    } catch (error) {
+
+        alert(error.message);
+
+    }
+
+}
+
+
+// Cancel form
+document.getElementById("cancelButton").addEventListener("click", () => {
+    taskFormSection.classList.add("hidden");
+    taskForm.reset();
+});
+
+
+// Search with a small delay
+document.getElementById("searchInput").addEventListener("input", () => {
+
+    clearTimeout(searchTimer);
+
+    searchTimer = setTimeout(() => {
+        currentPage = 1;
+        loadTasks();
+    }, 400);
+
+});
+
+
+// Status filter
+document.getElementById("statusFilter").addEventListener("change", () => {
+    currentPage = 1;
+    loadTasks();
+});
+
+
+// Sorting
+document.getElementById("ordering").addEventListener("change", () => {
+    currentPage = 1;
+    loadTasks();
+});
+
+
+// Owner filter
+document.getElementById("ownerFilter").addEventListener("change", () => {
+    currentPage = 1;
+    loadTasks();
+});
+
+
+// Previous page
+document.getElementById("previousButton").addEventListener("click", () => {
+
+    if (currentPage > 1) {
+        currentPage--;
+        loadTasks();
+    }
+
+});
+
+
+// Next page
+document.getElementById("nextButton").addEventListener("click", () => {
+
+    if (currentPage < totalPages) {
+        currentPage++;
+        loadTasks();
+    }
+
+});
+
+
+// Logout
+function logout() {
+
+    sessionStorage.removeItem("access");
+    sessionStorage.removeItem("refresh");
+
+    window.location.href = "/";
+
+}
+
+document.getElementById("logoutButton").addEventListener("click", logout);
+
+
+// Check login and load dashboard
+if (!getAccessToken()) {
+
+    logout();
+
+} else {
+
+    loadTasks();
+    loadUsers();
+    loadOwnerFilter();
+
+}
+
+</script>
+
+</body>
+</html>
